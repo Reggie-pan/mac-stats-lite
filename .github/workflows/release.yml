@@ -19,14 +19,44 @@ jobs:
     - name: Compile StatsMenu
       run: swiftc -O StatsMenu.swift -o StatsMenu -framework SwiftUI -framework AppKit
       
-    - name: Create Release Package
-      if: startsWith(github.ref, 'refs/tags/')
-      run: zip -j StatsMenu.zip StatsMenu README.md LICENSE
+    - name: Package App Bundle
+      run: |
+        mkdir -p "Mac Stats Lite.app/Contents/MacOS"
+        cp StatsMenu "Mac Stats Lite.app/Contents/MacOS/Mac Stats Lite"
+        cat << 'EOF' | sed 's/^        //' > "Mac Stats Lite.app/Contents/Info.plist"
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+            <key>CFBundleExecutable</key>
+            <string>Mac Stats Lite</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.reggie.macstatslite</string>
+            <key>CFBundleName</key>
+            <string>Mac Stats Lite</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>1.0</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>11.0</string>
+            <key>LSUIElement</key>
+            <true/>
+        </dict>
+        </plist>
+        EOF
+        zip -r Mac_Stats_Lite.zip "Mac Stats Lite.app"
+
+    - name: Upload Build Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: Mac_Stats_Lite
+        path: Mac_Stats_Lite.zip
       
     - name: Release
       uses: softprops/action-gh-release@v2
       if: startsWith(github.ref, 'refs/tags/')
       with:
-        files: StatsMenu.zip
+        files: Mac_Stats_Lite.zip
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
